@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { mockPatients, mockDoses } from '@/lib/mock-data';
-import { generateWeeklyReport, generateMonthlyReport } from '@/lib/health-reports';
+import { generateWeeklyReport, generateMonthlyReport, formatReportForExport } from '@/lib/health-reports';
 import { Card } from '@/components/ui/card';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
 
@@ -13,9 +13,30 @@ export default function ReportsPage() {
   const patient = mockPatients.find(p => p.id === selectedPatient);
   if (!patient) return null;
 
-  const report = reportType === 'weekly' 
+  const report = reportType === 'weekly'
     ? generateWeeklyReport(patient, mockDoses)
     : generateMonthlyReport(patient, mockDoses);
+
+  const handleExportPDF = () => {
+    const content = formatReportForExport(report);
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Health Report - ${patient.name}</title>
+          <style>
+            body { font-family: monospace; padding: 40px; white-space: pre-wrap; font-size: 14px; }
+            @media print { body { padding: 20px; } }
+          </style>
+        </head>
+        <body>${content}</body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  };
 
   return (
     <div className="p-8 space-y-6">
@@ -46,11 +67,10 @@ export default function ReportsPage() {
               <button
                 key={type}
                 onClick={() => setReportType(type)}
-                className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
-                  reportType === type
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${reportType === type
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 {type.charAt(0).toUpperCase() + type.slice(1)}
               </button>
@@ -116,7 +136,7 @@ export default function ReportsPage() {
       </Card>
 
       {/* Export Option */}
-      <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition-colors">
+      <button onClick={handleExportPDF} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition-colors">
         Export Report as PDF
       </button>
     </div>
